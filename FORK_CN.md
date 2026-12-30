@@ -23,6 +23,12 @@
    与 fork 基线 `FORK_BASE = "0.2.9"` 比较，结果缓存在 `~/.openviking/magpie/upstream.json`（6 小时）。
    新版本出现时仅会在 Magpie 插件日志里打一条 warn 并在 `status` 工具里报 `upstream.updateAvailable`。
    手动检查：`node scripts/check-upstream.mjs`。
+6. **无 session 头客户端要显式开启自动采集**（配置项，非代码改动）：Alma 走 Magpie 网关时不发送稳定的会话头，
+   上游默认直接跳过采集并在 Magpie 日志里打 `OpenViking capture: no-session`（凭此日志即可判断）。
+   在 `/config/home/.openviking/ovcli.conf`（宿主机 `/root/magpie/config/home/.openviking/ovcli.conf`）的
+   `plugin.magpie` 里加上 `"captureWithoutSession": true`，或在网页 Options 里加同名键即可。
+   开启后插件用 `derived-<hash(agent, cwd, protocol, 首条用户消息)>` 派生会话 ID 来采集；只对新建对话生效
+   （老对话的 start 绑定已经错过，不会回填），同一作用域内开场白相同的独立对话可能被合并。
 
 ## 网页设置示例（Magpie → 插件 → OpenViking (自建) → 选项）
 
@@ -34,11 +40,15 @@
   "account": "default",
   "user": "lambxk",
   "autoRecall": true,
-  "autoCapture": true
+  "autoCapture": true,
+  "captureWithoutSession": true
 }
 ```
 
 不填连接字段时仍从 `/config/home/.openviking/ovcli.conf` 读取，与上游行为一致。
+
+> 另：OpenViking 的记忆提炼（`vlm.credentials`）不能指到已经停用的网关；本机现在指向 Magpie 网关
+> `http://10.10.4.8:3425/v1`（用 Magpie 的 `OV` caller key），模型 `auto/deepseek-v4.1-flash`。
 
 ## 合并上游更新
 
