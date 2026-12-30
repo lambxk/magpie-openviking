@@ -183,7 +183,7 @@ export async function loadConfig(env = process.env, options = {}) {
     explicitMcpOptIn: options.mcpEnabled === true || (options.mcpEnabled === undefined && scoped?.mcpEnabled === true),
     // Requests from the model adapter already belong to OV / VikingBot.
     // Never recall or capture their own processing through the memory gateway.
-    nativeAgents: [...new Set([...nativeAgents, "openviking-models"])],
+    nativeAgents: [...new Set([...nativeAgents, "openviking-models", "openviking-models-local"])],
   };
   for (const knob of KNOBS.filter((knob) => knob.sendOnlyWhenConfigured)) {
     config[`${knob.name}Configured`] = configured.has(knob.name);
