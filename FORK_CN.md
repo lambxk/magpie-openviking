@@ -13,6 +13,8 @@
    `url`、`apiKey`、`account`、`user`、`authMode`（也接受 `baseUrl` / `api_key` 等别名），以及 `connectionFile`。
    连接要素的优先级：**网页 Options > connection.json > ovcli.conf**。
    注意：`modelsEnabled` 仍应保持 `false`（除非你已配好 Root Key 等模型管理参数）。
+   另外模型管理的 agent id 从 `openviking-models` 改成 `openviking-models-local`，避免和原版
+   `@openviking/magpie-plugin` 同时安装时冲突。
 4. **配置固化在目录**：只要在网页 Options 里填了连接字段，插件会把它们写到
    `~/.openviking/magpie/connection.json`（容器内 `/config/home/.openviking/magpie/connection.json`，
    宿主机 `/root/magpie/config/home/.openviking/magpie/connection.json`，权限 0600）。之后即使 Options 清掉，

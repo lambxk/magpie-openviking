@@ -1,5 +1,7 @@
 # OpenViking for Magpie
 
+> **lambxk fork**：本地修改与说明见 [FORK_CN.md](FORK_CN.md)。上游：@openviking/magpie-plugin 0.2.9。
+
 一个插件提供两项可独立控制的能力：
 
 - **记忆**：为经过 Magpie 的模型请求召回 OpenViking 上下文，按需采集对话并提供记忆工具。

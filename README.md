@@ -1,5 +1,7 @@
 # OpenViking for Magpie
 
+> **lambxk fork**: see [FORK_CN.md](FORK_CN.md) for local changes. Based on @openviking/magpie-plugin 0.2.9.
+
 One OpenViking plugin provides two independently controlled capabilities:
 
 - **Memory:** context recall, optional conversation capture, and memory tools for requests through Magpie.
