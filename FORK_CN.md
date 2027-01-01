@@ -12,7 +12,7 @@
 3. **连接参数可在网页（Magpie 插件 Options）里直接设置**：除原有行为开关外，Options 还支持
    `url`、`apiKey`、`account`、`user`、`authMode`（也接受 `baseUrl` / `api_key` 等别名），以及 `connectionFile`。
    连接要素的优先级：**网页 Options > connection.json > ovcli.conf**。
-   注意：`modelsEnabled` 仍应保持 `false`（除非你已配好 Root Key 等模型管理参数）。
+   注意：`modelsEnabled` 要开启必须先把 Root Key 等模型管理参数配好（见下面「模型管理」一节）。
    另外模型管理的 agent id 从 `openviking-models` 改成 `openviking-models-local`，避免和原版
    `@openviking/magpie-plugin` 同时安装时冲突。
 4. **配置固化在目录**：只要在网页 Options 里填了连接字段，插件会把它们写到
@@ -46,9 +46,38 @@
 ```
 
 不填连接字段时仍从 `/config/home/.openviking/ovcli.conf` 读取，与上游行为一致。
+（`modelsEnabled` 按「模型管理」一节配好 Root Key 后可以设为 `true`，本机现在是 `true`。）
 
-> 另：OpenViking 的记忆提炼（`vlm.credentials`）不能指到已经停用的网关；本机现在指向 Magpie 网关
-> `http://10.10.4.8:3425/v1`（用 Magpie 的 `OV` caller key），模型 `auto/deepseek-v4.1-flash`。
+## 模型管理（modelsEnabled）怎么配
+
+`modelsEnabled: true` 时插件每 2s 轮询 `~/.config/magpie-openviking-models/selection.json`，
+把模型写进 OV 启动文件并自动重启 OV。需要的文件（宿主机 `/root/magpie/config/home/.config/magpie-openviking-models/`，
+容器内 `/config/home/.config/magpie-openviking-models/`，目录 0700、文件 0600）：
+
+- `root.key`：OV 的 `server.root_api_key`（`/root/openviking/data/ov.conf`）。
+- `adapter.json`：`{"serverUrl":"http://10.10.4.6:1933","rootApiKeyFile":"~/.config/magpie-openviking-models/root.key"}`。
+- `selection.json`：`{"model":"group/free","gateway":{"baseURL":"http://10.10.4.8:3425/v1","key":"<Magpie 的 OV caller key>"}}`；
+  平时由 Magpie 的 **Agents → OpenViking (自建)** 那一行写入，也可以手写。
+
+⚠️ 这几个文件必须归 Magpie 容器里的运行用户所有（本机 uid 65532 / nonroot），否则插件读不到，
+日志只会打一条 `[openviking-models] OpenViking models: invalid_json_or_file`（实际是 EACCES）。
+
+插件写入的字段（`models/lib/plan.mjs` 的 `desiredSettings()` → `bind()`）：
+`vlm.model = selection.model`、`vlm.provider = "openai"`、`vlm.api_key = gateway.key`、
+`vlm.api_base = gateway.baseURL`，并清空 `vlm.credentials`。**模型名没有硬编码默认值**，
+完全取自 `selection.json`；文件不存在时插件停在 `disconnected`，不会动 OV。
+
+本机现在选的是 `group/free`。之前用的 `auto/deepseek-v4.1-flash` 已从 Magpie 网关的模型列表消失
+（只剩 `-1214` / `-1017`），请求会落到 officeace 上游并报 `401 AppKey or AppSecret is invalid`。
+
+## 记忆提炼依赖（排障备忘）
+
+- 记忆提炼的 embedding 走硅基流动 `BAAI/bge-m3`（1024 维，`https://api.siliconflow.cn/v1`）。
+  账户余额不足时连免费模型也返回 `402 30001`，表现是 `GET /api/v1/tasks` 里 `session_commit` 全失败、
+  archive 状态 `failed`、`/api/v1/stats/memories` 总数不再增长（召回不受影响）。
+  充值后重试：`POST /api/v1/sessions/{sid}/archives/{aid}/retry`，body 带该 archive 的
+  `expected_messages_sha256`（从 `GET /api/v1/sessions/{sid}/archives/{aid}` 拿）。
+- 提炼用的 VLM 模型同样要选网关里存在的 id；带 thinking 的模型单个 archive 约 5–7 分钟。
 
 ## 合并上游更新
 
